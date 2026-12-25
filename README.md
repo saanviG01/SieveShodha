@@ -1,62 +1,153 @@
-# SieveShodha
+# <img src="frontend/public/mark.svg" alt="" width="32"> SieveShodha
 
-AI Memory Security and Recovery Platform · Phase 1
+SieveShodha is a document workspace for tracking where files came from, who reviewed them, and when their metadata changed. It is the first phase of a project to secure and recover AI memory.
 
-Manage private documents, track source provenance and review activity. The dashboard reads PostgreSQL. There are no AI calls, malware scans, risk scores or trust predictions. Review decisions and source verification are manual.
+[Quick start](#quick-start) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Testing](#testing) · [Roadmap](docs/ROADMAP.md)
 
-## This Windows workspace
+> **Phase 1 uses manual review.** An administrator can approve a document while its scan status remains `Not Scanned`. Upload checks validate file structure only. AI retrieval, security scanning, quarantine, and recovery are planned features. No model or API key is required.
 
-Open [the application](http://localhost:5173) and create a regular account. The [API health check](http://127.0.0.1:8000/api/v1/health) and [Swagger](http://127.0.0.1:8000/docs) run separately. No administrator or demo credentials were installed in the application database.
+## What you can do
 
-This machine uses a local PostgreSQL 17 cluster on 127.0.0.1 port 55432 because Docker was unavailable. The generated .env and .local folder are specific to this machine. Keep them private. To restart stopped services, run these commands from the project root in PowerShell. Skip services already running.
+- **Manage documents.** Upload PDF, DOCX, or UTF-8 TXT files individually or in batches. Search by title or filename, filter by source or status, and switch between list and grid views.
+- **Track sources.** Link a document to a source owned by the same account. Administrators can verify a source with notes. Editing the source clears its verification.
+- **Review changes.** Administrators can record a decision and comments. Saving document metadata returns the document to `Pending` and preserves previous reviews.
+- **Follow activity.** Check upload trends, storage usage, and notifications. Filter audit events and export matching records as CSV.
 
-```powershell
-# Database
-& .local/node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe -D .local/data -l .local/pg.log -o "-p 55432 -h 127.0.0.1" start
+Regular users manage their own documents and sources. Administrators can access all users' documents and sources, manage accounts, and configure registration, allowed file types, and upload limits. The default limit is **10 MiB per file**.
 
-# API in its own terminal
-Set-Location backend
-.runtime/Scripts/python -m alembic upgrade head
-.runtime/Scripts/python -m uvicorn app.main:app --port 8000 --no-proxy-headers
+## Quick start
 
-# Web in a second terminal from the root
-Set-Location frontend
+Use Git, Python 3.13, Node.js 22.12+ or 24, npm, and Docker Compose with a running Docker engine. Compose runs PostgreSQL 17. The API and web app run on your host.
+
+### 1. Prepare the database
+
+```sh
+git clone https://github.com/saanviG01/SieveShodha.git
+cd SieveShodha
+```
+
+Run the following once from the repository root. It generates separate random values for the database password and JWT secret and refuses to overwrite an existing `.env`. If you already have a configured `.env`, skip this command.
+
+```sh
+node -e "const fs = require('fs'), env = fs.readFileSync('.env.example', 'utf8'); fs.writeFileSync('.env', env.replaceAll('replace_with_random_hex', () => require('crypto').randomBytes(32).toString('hex')), { flag: 'wx' })"
+```
+
+If port 5432 is busy, set `POSTGRES_PORT` in `.env` before starting Compose. If your checkout is in a synced folder, set `UPLOAD_DIR` to a private, unsynced directory before starting the API.
+
+```sh
+docker compose up -d --wait postgres
+```
+
+### 2. Start the API
+
+In the same terminal, create the virtual environment and activate it for your shell. Use `python3` in place of `python` if needed to create the environment.
+
+```sh
+cd backend
+python -m venv .runtime
+```
+
+| Shell | Activation command from `backend/` |
+| --- | --- |
+| PowerShell | `.\.runtime\Scripts\Activate.ps1` |
+| Command Prompt | `.runtime\Scripts\activate.bat` |
+| Bash or Zsh on macOS/Linux | `source .runtime/bin/activate` |
+
+```sh
+python -m pip install -r requirements.lock
+python -m alembic upgrade head
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+```
+
+Open the [health endpoint](http://127.0.0.1:8000/api/v1/health). The expected response is `{"api":true,"database":true,"storage":true}`. Explore the routes in [Swagger UI](http://127.0.0.1:8000/docs).
+
+### 3. Start the web app
+
+Open a second terminal at the repository root.
+
+```sh
+cd frontend
+npm ci
 npm run dev
 ```
 
-Stop the two foreground servers with Ctrl+C. To stop the local cluster cleanly from the root use `& .local/node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe -D .local/data stop -m fast`. Do not start Compose on the same port. Compose creates a separate data volume.
+Open [http://localhost:5173](http://localhost:5173). Use this exact origin with the default settings. Vite forwards `/api` requests to FastAPI on port 8000.
 
-## New installation
+**Try the workflow.** Create an account and sign in. Under **Knowledge Sources**, create a source called *Research archive*. In **Upload Document**, select that source and upload a small text file. Open it under **Documents** to see its source, pending review, and activity history.
 
-Use Python 3.13, Node 22.12+ or 24, npm, Git and Docker Compose. Run from a fresh checkout. Start with an empty, private storage directory outside any public web root. Avoid synced folders for databases and private files. The script below refuses to replace an existing .env.
+Stop the API and web app with Ctrl+C. Run `docker compose stop postgres` from the root to stop PostgreSQL while keeping its data. For subsequent starts, reuse your `.env` and virtual environment, start Compose, apply any new migrations, and restart both servers.
 
-```powershell
-python -c "from pathlib import Path; import secrets; f=Path('.env').open('x'); f.write(Path('.env.example').read_text().replace('replace_with_random_hex',secrets.token_hex(32),1).replace('replace_with_random_hex',secrets.token_hex(48))); f.close()"
-docker compose up -d --wait
-Set-Location backend
-python -m venv .runtime
-.runtime/Scripts/python -m pip install -r requirements.lock
-.runtime/Scripts/python -m alembic upgrade head
-.runtime/Scripts/python -m uvicorn app.main:app --port 8000 --no-proxy-headers
+### Create an administrator
+
+Registration creates regular accounts. To create the first administrator, open another terminal in `backend/`, activate the virtual environment, and run the following command.
+
+```sh
+python -m app.admin
 ```
 
-In a second terminal from the root run `Set-Location frontend`, `npm ci` and `npm run dev`. On POSIX substitute .runtime/bin/python for .runtime/Scripts/python. Use the exact browser origin http://localhost:5173. The web server proxies /api to the backend.
+Enter a full name, an unused email address, and a password of 10–128 characters. The command will not overwrite an existing account. Sign in as the administrator to review the uploaded file or change another account's access under **User Management**. Changing access revokes that account's sessions.
 
-## Administrator
+## How it works
 
-From backend run `.runtime/Scripts/python -m app.admin`. Supply a new email and a unique password of 10–128 characters at the hidden prompt. Existing accounts cannot be overwritten. An administrator can manage other accounts through User Management. Public registration only creates regular users. Changing access invalidates the affected user's sessions. Administrators can view all users' documents and source metadata.
+```mermaid
+flowchart TD
+    UI["React 19 + TypeScript"] -->|"/api/v1"| Proxy["Vite dev server"]
+    Proxy -->|"HTTP on port 8000"| API["FastAPI"]
+    API -->|"SQLAlchemy + psycopg"| DB[("PostgreSQL 17")]
+    API -->|"File reads and writes"| Files["Private upload directory"]
+```
 
-## Tests
+The [web client](frontend/src/shared.tsx) uses TanStack Query and Axios. The [API](backend/app/main.py) checks the request origin and requires `X-Sieve: 1` for writes. [Authentication](backend/app/auth.py) uses Argon2 password hashes, HTTP-only cookies, and revocable sessions.
 
-Tests append generated records in a dedicated database ending in _test. Never use real records there. The current machine already has sieve_test. On Compose run `docker compose exec postgres createdb -U sieve sieve_test` once. If using an external database set TEST_DATABASE_URL explicitly.
+PostgreSQL stores users, sessions, sources, document metadata, reviews, and audit events. The [document service](backend/app/library.py) associates each document record with a [local file](backend/app/storage.py) named by document UUID. **Back up PostgreSQL and the upload directory together.** The Compose volume contains the database only.
 
-1. In backend run `.runtime/Scripts/python -m pytest -q`, then `.runtime/Scripts/python test_server.py` for the test API on port 8001.
-2. In frontend run `npm run dev -- --mode test --port 5174`.
-3. In another frontend terminal run `npm test` with Google Chrome installed. Set TEST_PYTHON to the absolute backend virtual environment interpreter if needed. Test screenshots are written under .local. Run `npm run build` for TypeScript and Vite.
-4. Run `.runtime/Scripts/python -m alembic check` in backend to detect schema drift.
+## Configuration
 
-## Deployment boundaries
+The backend loads `.env` from the repository root. [`.env.example`](.env.example) contains the local defaults. Existing environment variables take precedence. Keep secrets and uploads out of version control.
 
-This is a development foundation. Serve the built frontend and proxy /api on one HTTPS origin in production. Configure ORIGIN and API_ORIGIN, set SECURE_COOKIES=true, protect Swagger, keep secrets outside source control and use a least-privileged database role. The development limiter is per process. Add shared throttling, external request size limits, monitoring, protected backups and parser isolation before accepting public traffic. Files receive format checks only. Treat downloaded content as untrusted.
+| Variable | Local setting or behavior |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Generated for the Compose database user `sieve`. |
+| `POSTGRES_PORT` | Defaults to `5432` on `127.0.0.1`. |
+| `DATABASE_URL` | Optional `postgresql+psycopg://` URL. Overrides the backend's Compose connection settings. |
+| `JWT_SECRET` | Required. Use a random secret of at least 32 characters. |
+| `ORIGIN` / `API_ORIGIN` | Default browser origins are `http://localhost:5173` and `http://127.0.0.1:8000`, respectively. |
+| `SECURE_COOKIES` | The example sets `false` for local HTTP. Use `true` with HTTPS. |
+| `UPLOAD_DIR` | Defaults to `storage/uploads/` at the repository root. Use an absolute path for an override. |
+| `TEST_DATABASE_URL` | Optional separate test connection. The database name must end in `_test`. |
 
-[Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [API](docs/API.md) · [Roadmap](docs/ROADMAP.md)
+## Testing
+
+Tests apply migrations and leave generated records behind. Use a dedicated database with no real data. With Compose running, create the test database **once** from the repository root.
+
+```sh
+docker compose exec postgres createdb -U sieve sieve_test
+```
+
+For an external PostgreSQL instance, set `TEST_DATABASE_URL` explicitly. The test runner does not inherit `DATABASE_URL` as its test connection.
+
+### API and build checks
+
+| Working directory | Command | Purpose |
+| --- | --- | --- |
+| `backend/` with the environment active | `python -m pytest -q` | Run the [API tests](backend/tests/test_api.py) against the test database. |
+| `backend/` with the environment active | `python -m alembic check` | Compare models with the migrated development database. |
+| `frontend/` | `npm run build` | Type-check the app and build static assets in `frontend/dist/`. |
+
+### Browser tests
+
+Install Google Chrome. The [Playwright suite](frontend/tests/workspace.spec.ts) covers the document lifecycle, responsive layouts, administrator review, and account management. Start the following in separate terminals, leaving the first two running.
+
+| Terminal | Working directory | Command |
+| --- | --- | --- |
+| 1 | `backend/` with the environment active | `python test_server.py` |
+| 2 | `frontend/` | `npm run dev -- --mode test --port 5174` |
+| 3 | `frontend/` | `npm test` |
+
+The test UI on port 5174 proxies to the test API on port 8001. The administrator fixture defaults to `backend/.runtime/Scripts/python.exe`. On macOS/Linux run `TEST_PYTHON="$(pwd)/../backend/.runtime/bin/python" npm test` in terminal 3. For other environments, set `TEST_PYTHON` to the absolute interpreter path. Test uploads and workspace screenshots go under `.local/`.
+
+## Before deployment
+
+This setup targets local development. Before accepting public traffic, serve the built frontend and reverse-proxy `/api` on one HTTPS origin, configure both origins and secure cookies, restrict API documentation, and use a least-privileged database role. Add shared rate limiting, request size limits, isolated file parsing, monitoring, and tested backups. The current authentication limiter runs per process.
+
+See the [architecture notes](docs/ARCHITECTURE.md) for storage failure modes and the [roadmap](docs/ROADMAP.md) for the proposed extraction and versioning work.
