@@ -1,0 +1,11 @@
+# Architecture
+
+The React application uses React Router for page selection, TanStack Query for server state and Axios for cookie-based requests. Shared UI primitives include a customized shadcn/ui button and Radix dialogs. The design tokens live in frontend/src/style.css. Authentication uses React Hook Form and Zod. Recharts is loaded with the dashboard.
+
+The FastAPI entry point installs origin and header checks, response headers, CORS and error handling. app/auth.py resolves the current account from a signed access JWT and the live session table. Access lasts 15 minutes. The rotating refresh secret is stored as a digest. Sessions expire after 12 hours or 30 days with Remember me. Logout revokes the session. Password changes revoke all sessions. The authentication limiter allows 20 attempts per client address per minute per process. Restrict direct API access behind a trusted proxy if forwarding client addresses.
+
+app/library.py owns documents, reviews and knowledge sources. Both list and object queries enforce ownership. A document can only reference a source of its owner. Changing document metadata resets manual review. Editing a source clears its verification. app/operations.py handles dashboards, administration, preferences, audit exports and notifications. Audit entries are inserted in the same database transaction as changes. Events contain identifiers and fixed descriptions. User-supplied content is excluded from CSV.
+
+app/storage.py stores files by generated UUID, independent of the download filename. A future cloud adapter should provide put, remove, ready and an authenticated download stream to replace FileResponse. File writes and database commits are separate operations. Upload errors attempt cleanup. A crash or failed deletion can leave orphan files. Reconcile storage against document IDs and back up files together with the database.
+
+Batches run sequentially. Metadata applies to all files. Cancel aborts the current transport and skips remaining files. A request already committed by the server stays saved. TXT must decode as UTF-8. PDF must parse and be unencrypted. DOCX must contain a document part and content type, with no VBA project, at most 2,000 entries and up to 64 MiB expanded. These checks do not establish file safety.

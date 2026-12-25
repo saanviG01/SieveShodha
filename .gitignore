@@ -1,0 +1,13 @@
+.env
+.venv/
+.runtime/
+.local/
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+storage/uploads/
+test-results/
+*.log
+*.tsbuildinfo

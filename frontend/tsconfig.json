@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "paths": { "@/*": ["./src/*"] },
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "strict": true,
+    "noImplicitAny": false
+  },
+  "include": ["src"]
+}
