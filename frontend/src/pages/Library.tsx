@@ -41,6 +41,25 @@ import {
   run,
   error,
 } from "../shared";
+import { Security } from "./Scanner";
+import { DocumentMemory } from "./MemoryPanels";
+import { Overview, Panel, tabs, Revision } from "./Content";
+import { states as processing, results } from "./Processing";
+function UploadState({ id }) {
+  const query = useData("/documents/" + id + "/processing-history", true, 4000),
+    j = query.data?.items[0];
+  return (
+    <div className="tools">
+      <Link to={"/documents/" + id}>Document details</Link>
+      <Link to="/processing-queue">Processing Queue</Link>
+      {j && (
+        <span>
+          {j.status} · {j.stage}
+        </span>
+      )}
+    </div>
+  );
+}
 const categories = [
     "Academic",
     "Research",
@@ -145,16 +164,28 @@ export function Upload() {
       if (!data.get("source")) data.delete("source");
       try {
         patch({ message: "Uploading…", progress: 0 });
-        await api.post("/documents", data, {
+        if (row.confirm) data.set("confirm", "true");
+        const result = await api.post("/documents", data, {
           signal: c.signal,
           onUploadProgress: (e) =>
             patch({ progress: Math.round((e.progress || 0) * 100) }),
         });
-        patch({ done: true, progress: 100, message: "Uploaded" });
+        patch({
+          doc: result.data.id,
+          duplicate: null,
+          done: true,
+          progress: 100,
+          message: "Uploaded",
+        });
         toast.success(row.file.name + " uploaded");
       } catch (err) {
         const message = c.signal.aborted ? "Upload cancelled" : error(err);
-        patch({ message });
+        patch({
+          message,
+          duplicate: (err as any).response?.data?.detail?.document
+            ? (err as any).response.data.detail
+            : null,
+        });
         toast.error(message);
       }
     }
@@ -226,6 +257,38 @@ export function Upload() {
                   <X />
                 </Icon>
               </div>
+              {r.doc && <UploadState id={r.doc} />}
+              {r.duplicate && (
+                <div className="tools">
+                  <Link to={"/documents/" + r.duplicate.document}>
+                    View existing document
+                  </Link>
+                  <Link to={"/documents/" + r.duplicate.document + "?new=1"}>
+                    Upload as version
+                  </Link>
+                  {r.duplicate.allowed && (
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        onChange={(e) =>
+                          set(
+                            items.map((i) =>
+                              i === r ? { ...i, confirm: e.target.checked } : i,
+                            ),
+                          )
+                        }
+                      />
+                      Allow separate upload on resubmit
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => set(items.filter((i) => i !== r))}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
               {(busy || r.message) && <progress max={100} value={r.progress} />}
             </div>
           ))}
@@ -234,6 +297,10 @@ export function Upload() {
           <h2>Document information</h2>
           <p>Optional fields apply to all selected files.</p>
           <Metadata />
+          <label>
+            Change notes
+            <input name="notes" maxLength={2000} />
+          </label>
           <Button disabled={busy || !items.some((r) => !r.done)}>
             <CloudUpload />
             {busy ? "Uploading…" : "Upload documents"}
@@ -274,6 +341,9 @@ function Actions({ d, detail = false }: any) {
     go = useNavigate();
   return (
     <div className="row">
+      {d.status === "Approved" && (
+        <Link to={"/ai-workspace?document=" + d.id}>Chat with Document</Link>
+      )}
       <Icon label="Download" onClick={() => download(d)}>
         <Download />
       </Icon>
@@ -287,7 +357,11 @@ function Actions({ d, detail = false }: any) {
         <Confirm
           close={close}
           title="Delete document?"
-          detail={"Permanently delete " + d.filename + " and its reviews?"}
+          detail={
+            "Permanently delete " +
+            d.filename +
+            " and all its versions, extractions and reviews?"
+          }
           action={async () => {
             await api.delete(path);
             if (detail) go("/documents");
@@ -322,8 +396,11 @@ export function Documents() {
     { prefs } = useApp(),
     f = useFilter(Object.fromEntries(params)),
     [grid, set] = useState(prefs.view === "grid"),
-    sources = useData("/sources");
-  const result = useData("/documents?" + f.query),
+    sources = useData("/sources"),
+    [selected, choose] = useState<string[]>([]),
+    [hidden, hide] = useState<string[]>([]),
+    [bulk, ask] = useState("");
+  const result = useData("/documents?" + f.query, true, 8000),
     rows = result.data?.items;
   const title = (d) => (
     <Link className="row" to={"/documents/" + d.id}>
@@ -373,6 +450,40 @@ export function Documents() {
             {...f.props("source")}
           />
           <input type="date" aria-label="Upload date UTC" {...f.props("day")} />
+          <Select
+            label="Processing"
+            all="All processing"
+            values={processing}
+            {...f.props("processing")}
+          />
+          <Select
+            label="Integrity"
+            all="All integrity"
+            values={results}
+            {...f.props("integrity")}
+          />
+          {["multiple", "duplicate"].map((k) => (
+            <Select
+              key={k}
+              label={k}
+              all={k === "multiple" ? "All versions" : "All duplicates"}
+              values={[
+                {
+                  id: "true",
+                  name:
+                    k === "multiple" ? "Multiple versions" : "Has duplicate",
+                },
+                {
+                  id: "false",
+                  name: k === "multiple" ? "One version" : "No duplicates",
+                },
+              ]}
+              {...f.props(k)}
+            />
+          ))}
+          <button className="link" onClick={() => result.refetch()}>
+            Refresh
+          </button>
           <Icon
             label="List view"
             aria-pressed={!grid}
@@ -384,6 +495,68 @@ export function Documents() {
             <LayoutGrid />
           </Icon>
         </div>
+        <div className="tools mb-4">
+          <details>
+            <summary>Columns</summary>
+            {[
+              "Type",
+              "Category",
+              "Size",
+              "Uploader",
+              "Date",
+              "Review",
+              "Source",
+              "Version",
+              "Processing",
+            ].map((k, i) => (
+              <label className="check" key={k}>
+                <input
+                  type="checkbox"
+                  checked={!hidden.includes(String(i + 3))}
+                  onChange={(e) =>
+                    hide(
+                      e.target.checked
+                        ? hidden.filter((x) => x !== String(i + 3))
+                        : [...hidden, String(i + 3)],
+                    )
+                  }
+                />
+                {k}
+              </label>
+            ))}
+          </details>
+          {selected.length > 0 && (
+            <>
+              <b>{selected.length} selected</b>
+              {["Reprocess", "Verify", "Download"].map((k) => (
+                <button key={k} className="link" onClick={() => ask(k)}>
+                  {k}
+                </button>
+              ))}
+              <button onClick={() => choose([])}>Clear selection</button>
+            </>
+          )}
+        </div>
+        {bulk && (
+          <Confirm
+            title={bulk + " selected documents?"}
+            detail={selected.length + " documents across selected pages."}
+            close={() => ask("")}
+            action={async () => {
+              for (const id of selected) {
+                if (bulk === "Download") {
+                  await download((await api.get("/documents/" + id)).data);
+                } else
+                  await api.post(
+                    "/documents/" +
+                      id +
+                      (bulk === "Verify" ? "/integrity/verify" : "/reprocess"),
+                  );
+              }
+              choose([]);
+            }}
+          />
+        )}
         {!rows ? (
           <Busy query={result} />
         ) : !rows.length ? (
@@ -402,15 +575,31 @@ export function Documents() {
                   {d.uploader} · {date(d.created)}
                 </small>
                 <Badge>{d.status}</Badge>
+                <Link
+                  className="block text-xs"
+                  to={"/documents/" + d.id + "?tab=Security"}
+                >
+                  Scan - {d.current?.scan}
+                </Link>
+                <span>
+                  v{d.current?.number} · {d.current?.processing}
+                </span>
                 <Actions d={d} />
               </article>
             ))}
           </div>
         ) : (
           <div className="scroll">
-            <table>
+            <style>
+              {hidden
+                .filter((x) => /^\d+$/.test(x))
+                .map((n) => ".docs tr > :nth-child(" + n + "){display:none}")
+                .join("")}
+            </style>
+            <table className="docs">
               <thead>
                 <tr>
+                  <th>Select</th>
                   {[
                     "title",
                     "kind",
@@ -445,12 +634,29 @@ export function Documents() {
                       </button>
                     </th>
                   ))}
+                  <th>Source</th>
+                  <th>Version</th>
+                  <th>Processing</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((d) => (
                   <tr key={d.id}>
+                    <td>
+                      <input
+                        aria-label={"Select " + d.title}
+                        type="checkbox"
+                        checked={selected.includes(d.id)}
+                        onChange={(e) =>
+                          choose(
+                            e.target.checked
+                              ? [...selected, d.id]
+                              : selected.filter((i) => i !== d.id),
+                          )
+                        }
+                      />
+                    </td>
                     <td>{title(d)}</td>
                     <td>{d.kind.toUpperCase()}</td>
                     <td>{d.category}</td>
@@ -459,9 +665,35 @@ export function Documents() {
                     <td>{date(d.created)}</td>
                     <td>
                       <Badge>{d.status}</Badge>
+                      <Link
+                        className="block text-xs"
+                        to={"/documents/" + d.id + "?tab=Security"}
+                      >
+                        Scan - {d.current?.scan}
+                      </Link>
+                    </td>
+                    <td>{d.source_name || "—"}</td>
+                    <td>v{d.current?.number}</td>
+                    <td>
+                      <Badge>{d.current?.processing}</Badge>
                     </td>
                     <td>
                       <Actions d={d} />
+                      <div className="tools">
+                        <Link
+                          to={"/documents/" + d.id + "?tab=Extracted+Content"}
+                        >
+                          Text
+                        </Link>
+                        <Link
+                          to={"/documents/" + d.id + "?tab=Processing+History"}
+                        >
+                          Jobs
+                        </Link>
+                        <Link to={"/documents/" + d.id + "?new=1"}>
+                          New version
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -474,100 +706,148 @@ export function Documents() {
     </>
   );
 }
+import { DocumentAccess } from "./Firewall";
 export function Details() {
   const { id } = useParams(),
     path = "/documents/" + id,
-    result = useData(path),
+    [params, change] = useSearchParams(),
+    tab = params.get("tab") || "Overview",
+    vid = params.get("vid"),
+    result = useData(path, true, 6000),
+    version = useData(
+      path + "/metadata" + (vid ? "?vid=" + vid : ""),
+      true,
+      6000,
+    ),
+    v = version.data,
     d = result.data,
     { u } = useApp();
   if (!d) return <Busy query={result} />;
+  if (!v) return <Busy query={version} />;
+  const current = v.id === d.current?.id;
   return (
     <>
-      <Head title={d.title} sub={d.filename}>
-        <Actions d={d} detail />
+      <Head title={d.title} sub={v.filename}>
+        {current ? (
+          <Actions d={d} detail />
+        ) : (
+          <Link to={path}>Go to current version</Link>
+        )}
       </Head>
-      <div className="two">
-        <section className="card">
-          <h2>Document details</h2>
-          {Object.entries({
-            "File type": d.kind.toUpperCase(),
-            Size: bytes(d.size),
-            Category: d.category,
-            Description: d.description,
-            Source: d.source_name,
-            Tags: d.tags,
-            "Uploaded by": d.uploader,
-            "Upload date": date(d.created, true),
-            "Document ID": id,
-            "Manual review": <Badge>{d.status}</Badge>,
-            "Scan status": <Badge>{d.scan}</Badge>,
-          }).map(([key, v]) => (
-            <div key={key} className="between line">
-              <p>{key}</p>
-              {v || "—"}
-            </div>
-          ))}
-        </section>
-        <section className="card stack">
-          <h2>Manual review</h2>
-          <p>
-            Approval is a manual decision. It does not indicate a security scan.
-          </p>
-          {u.admin && (
-            <form
-              key={d.updated}
-              className="stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const body = Object.fromEntries(new FormData(e.currentTarget));
-                run(() => api.post(path + "/review", body), "Review recorded");
-              }}
-            >
-              <Select
-                label="Review decision"
-                values={states}
-                name="status"
-                defaultValue={d.status}
-              />
-              <label>
-                Comments
-                <textarea name="comments" />
-              </label>
-              <Button>Record review</Button>
-            </form>
-          )}
-          {d.reviews.map((r) => (
-            <div className="line" key={r.id}>
-              {r.by} · {r.status}
-              <small>{date(r.created, true)}</small>
-              {r.comments}
-            </div>
-          ))}
-          <h2>Activity history</h2>
-          {d.history.map((r) => (
-            <div key={r.id}>
-              {r.action}
-              <small>
-                {r.by} · {date(r.created, true)}
-              </small>
-            </div>
-          ))}
-        </section>
+      <div className="tools mb-4">
+        <Badge>
+          {current ? "Current" : "Historical"} · v{v.number}
+        </Badge>
+        <span>{v.filename}</span>
       </div>
-      <section className="card">
-        {[
-          "Extracted Content",
-          "Security Findings",
-          "Risk Assessment",
-          "Memory Dependencies",
-          "Source Verification",
-        ].map((v) => (
-          <div className="between line" key={v}>
-            {v}
-            <Badge>Unavailable in Phase 1</Badge>
-          </div>
+      <div className="tabs">
+        {[...tabs, "Security", "Firewall"].map((t) => (
+          <button
+            key={t}
+            aria-pressed={tab === t}
+            onClick={() => change({ tab: t, ...(vid ? { vid } : {}) })}
+          >
+            {t}
+          </button>
         ))}
-      </section>
+      </div>
+      {params.has("new") && <Revision path={path} close={() => change({})} />}
+      {v.info?.warnings.map((w, i) => (
+        <p role="alert" key={i}>
+          {w}
+        </p>
+      ))}
+      {tab === "Firewall" ? (
+        <DocumentAccess version={v.id} />
+      ) : tab === "Security" ? (
+        <Security document={id} version={v.id} />
+      ) : tab !== "Overview" ? (
+        <Panel
+          key={v.id + tab + v.extraction + (params.get("offset") || "")}
+          tab={tab}
+          path={path}
+          v={v}
+          d={d}
+          offset={Number(params.get("offset")) || 0}
+        />
+      ) : (
+        <>
+          <Overview path={path} v={v} />
+          <DocumentMemory path={path} vid={v.id} />
+          <div className="two">
+            <section className="card">
+              <h2>Document details</h2>
+              {Object.entries({
+                "File type": v.kind.toUpperCase(),
+                Size: bytes(v.size),
+                Category: current ? d.category : v.provenance.category,
+                Description: current ? d.description : v.provenance.description,
+                Source: current ? d.source_name : v.source_name,
+                Tags: current ? d.tags : v.provenance.tags,
+                "Uploaded by": v.by,
+                "Upload date": date(v.created, true),
+                "Document ID": id,
+                "Manual review": <Badge>{v.review}</Badge>,
+                "Source at capture": v.provenance.source
+                  ? v.provenance.source.verifier
+                    ? "Manually Verified"
+                    : "Unverified"
+                  : "No linked source",
+                "Scan status": <Badge>{v.scan}</Badge>,
+              }).map(([key, v]) => (
+                <div key={key} className="between line">
+                  <p>{key}</p>
+                  {v || "—"}
+                </div>
+              ))}
+            </section>
+            <section className="card stack">
+              <h2>Manual review</h2>
+              <p>
+                Approval is a manual decision. It does not indicate a security
+                scan.
+              </p>
+              {u.admin && (
+                <form
+                  key={v.id + v.review}
+                  className="stack"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const body = Object.fromEntries(
+                      new FormData(e.currentTarget),
+                    );
+                    run(
+                      () => api.post(path + "/review?vid=" + v.id, body),
+                      "Review recorded",
+                    );
+                  }}
+                >
+                  <Select
+                    label="Review decision"
+                    values={states}
+                    name="status"
+                    defaultValue={v.review}
+                  />
+                  <label>
+                    Comments
+                    <textarea name="comments" />
+                  </label>
+                  <Button>Record review</Button>
+                </form>
+              )}
+              {d.reviews
+                .filter((r) => r.version === v.id)
+                .map((r) => (
+                  <div className="line" key={r.id}>
+                    {r.by} · {r.status}
+                    <small>{date(r.created, true)}</small>
+                    {r.comments}
+                  </div>
+                ))}
+            </section>
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -603,6 +883,18 @@ export function Sources() {
               </div>
               <h2>{r.name}</h2>
               <p>{r.description}</p>
+              {r.details && (
+                <details>
+                  <summary>Source information</summary>
+                  {Object.entries(r.details)
+                    .filter(([, value]) => value)
+                    .map(([field, value]) => (
+                      <div key={field} className="line">
+                        <b className="capitalize">{field}</b> · {String(value)}
+                      </div>
+                    ))}
+                </details>
+              )}
               <small>
                 Created by {r.creator} · {date(r.created)}
               </small>
@@ -612,6 +904,9 @@ export function Sources() {
                 </p>
               )}
               <div className="between">
+                <Link to={"/ai-workspace?source=" + r.id}>
+                  Ask this Knowledge Source
+                </Link>{" "}
                 <Link to={"/documents?source=" + r.id}>
                   {r.count} documents
                 </Link>
@@ -663,7 +958,17 @@ export function Sources() {
               className="stack"
               onSubmit={(e) => {
                 e.preventDefault();
-                const body = Object.fromEntries(new FormData(e.currentTarget));
+                const body: any = Object.fromEntries(
+                  new FormData(e.currentTarget),
+                );
+                if (!mode.verify) {
+                  const { name, description, ...details } = body;
+                  body.details = {
+                    ...details,
+                    published: details.published || null,
+                  };
+                  for (const k in details) delete body[k];
+                }
                 run(
                   () =>
                     mode.verify
@@ -699,6 +1004,59 @@ export function Sources() {
                       defaultValue={s?.description}
                     />
                   </label>
+                  <label>
+                    Source type
+                    <Select
+                      name="type"
+                      label="Source type"
+                      defaultValue={s?.details?.type || "Other"}
+                      values={[
+                        "Academic Paper",
+                        "Research Publication",
+                        "Official Website",
+                        "Government Document",
+                        "Organization Document",
+                        "Technical Documentation",
+                        "Internal Document",
+                        "Personal Document",
+                        "Other",
+                      ]}
+                    />
+                  </label>
+                  <label>
+                    Acquisition method
+                    <Select
+                      label="Acquisition method"
+                      name="acquisition"
+                      defaultValue={s?.details?.acquisition}
+                      values={[
+                        "Manual Upload",
+                        "Organization Submission",
+                        "External Reference",
+                        "Internal Creation",
+                        "Other",
+                      ]}
+                    />
+                  </label>
+                  {[
+                    "organization",
+                    "author",
+                    "publisher",
+                    "url",
+                    "published",
+                    "reference",
+                    "supporting",
+                  ].map((k) => (
+                    <label key={k} className="capitalize">
+                      {k === "supporting" ? "Supporting notes" : k}
+                      <input
+                        name={k}
+                        maxLength={2000}
+                        type={k === "published" ? "date" : "text"}
+                        defaultValue={s?.details?.[k]}
+                      />
+                    </label>
+                  ))}
                   {s?.verifier && <p>Editing clears manual verification.</p>}
                 </>
               )}

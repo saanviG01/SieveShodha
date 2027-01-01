@@ -11,3 +11,4 @@ storage/uploads/
 test-results/
 *.log
 *.tsbuildinfo
+storage/models/

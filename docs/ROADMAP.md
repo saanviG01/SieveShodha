@@ -2,21 +2,26 @@
 
 Phase 1 delivers identity, private storage, provenance records, manual review, operational statistics, notifications and audit history. A manual decision never changes scan status.
 
-## Recommended next phase
+## Phase 2
 
-Start with isolated extraction and versioned provenance. Define a threat model, add immutable document versions and processing jobs, enforce parser resource limits and preserve page or paragraph references. Test with inert fixtures and establish review criteria before introducing retrieval. Keep extracted content untrusted.
+Versioned private files, durable processing, format extraction, search, deterministic token chunks, immutable source snapshots, comparison, restoration, processing settings and integrity history are available. Operational limits are in [Phase 2](PHASE_2.md).
 
-## Planned modules
+## Phase 3
 
-- Memory Explorer will map relationships, sources and dependencies.
-- AI Workspace will answer questions using approved knowledge with citations.
-- Memory Timeline will show version history.
-- Security Scanner will inspect suspicious instructions and sensitive information.
-- Memory Firewall will enforce purpose-based retrieval decisions.
-- Drift Monitor will track unexpected knowledge changes.
-- Investigations will trace response influences.
-- Quarantine will isolate affected documents and memories.
-- Recovery Center will support selective reconstruction.
-- Security Reports will summarize actual findings and recovery outcomes.
+The local [memory engine](PHASE_3.md) supports version-linked passages, MiniLM, pgvector, ranked retrieval, human review of relationships, memory history and administrative visibility.
 
-These routes are informational only.
+## Phase 4
+
+[AI Workspace](PHASE_4.md) now uses authorized retrieval and local extractive responses. It preserves generation references, validates quotes, stores private conversations and supports feedback. See the evaluation for remaining gaps.
+
+## Phase 5
+
+[Security Scanner](PHASE_5.md) adds durable local inspection, masked findings, reviewer decisions and opt-in memory gating. Extend evaluation to larger multilingual and time-scoped policy datasets.
+
+## Remaining recommendations
+
+Expand regression coverage for source revocation and ambiguous queries. Evaluate claim relevance on a larger labeled corpus and add administrator-reviewed investigation workflows with explicit access grants before considering recovery actions.
+
+## Later phases
+
+The [Phase 6 firewall](PHASE_6.md) is available for local Monitor evaluation. Enforce and Phase 7 require the rollout checks in that guide. Drift Monitor, Investigations, Quarantine, Recovery Center and Security Reports remain planned. Similarity and manual approval do not establish document safety.

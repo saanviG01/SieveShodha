@@ -1,4 +1,6 @@
+import asyncio
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
@@ -6,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from . import auth, library, operations
+from . import auth, firewall, chat, library, memories, operations, processing, scanner
 
 
 def client_header(
@@ -15,13 +17,27 @@ def client_header(
     pass
 
 
-app = FastAPI(title="SieveShodha", version="1.0", dependencies=[Depends(client_header)])
+@asynccontextmanager
+async def lifespan(app):
+    job = asyncio.create_task(chat.retention())
+    try:
+        yield
+    finally:
+        job.cancel()
+
+
+app = FastAPI(
+    lifespan=lifespan,
+    title="SieveShodha",
+    version="6.0",
+    dependencies=[Depends(client_header)],
+)
 origin = os.getenv("ORIGIN", "http://localhost:5173")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin],
     allow_credentials=True,
-    allow_headers=["content-type", "x-sieve"],
+    allow_headers=["content-type", "x-sieve", "x-purpose", "x-justification"],
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
 )
 
@@ -67,5 +83,14 @@ async def unexpected(request, exc):
     return error(500, "Unable to complete the request.")
 
 
-for module in [auth, library, operations]:
+for module in [
+    firewall,
+    scanner,
+    chat,
+    memories,
+    auth,
+    processing,
+    library,
+    operations,
+]:
     app.include_router(module.router, prefix="/api/v1")

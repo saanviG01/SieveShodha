@@ -1,5 +1,6 @@
 import uuid
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
@@ -7,6 +8,7 @@ from sqlalchemy import func, or_
 
 from . import responses as out
 from .auth import DB, Admin, Input, Me, Name, save
+from .catalog import duplicate_filter, version_data
 from .common import (
     ID,
     Category,
@@ -21,13 +23,44 @@ from .common import (
     own,
     page,
 )
-from .db import Audit, Document, Review, Source, User, log, now
-from .storage import MIME, storage, validate
+from .db import Audit, Document, Review, Source, User, Version, log, now
+from .processing import limited
+from .services import versions as vs
+from .storage import storage, validate
 
 router = APIRouter(tags=["Knowledge"])
 
 
+class Origin(Input):
+    type: Literal[
+        "Academic Paper",
+        "Research Publication",
+        "Official Website",
+        "Government Document",
+        "Organization Document",
+        "Technical Documentation",
+        "Internal Document",
+        "Personal Document",
+        "Other",
+    ] = "Other"
+    acquisition: Literal[
+        "Manual Upload",
+        "Organization Submission",
+        "External Reference",
+        "Internal Creation",
+        "Other",
+    ] = "Manual Upload"
+    organization: Text = ""
+    author: Text = ""
+    publisher: Text = ""
+    url: Text = ""
+    published: date | None = None
+    reference: Text = ""
+    supporting: Text = ""
+
+
 class SourceInput(Input):
+    details: Origin | None = None
     name: Name
     description: Text = ""
 
@@ -61,7 +94,7 @@ def sources(s: DB, u: Me) -> list[out.SourceSummary]:
 
 @router.post("/sources", status_code=201, response_model=out.SourceRecord)
 def create_source(body: SourceInput, s: DB, u: Me):
-    r = Source(**body.model_dump(), owner=u.id)
+    r = Source(**body.model_dump(mode="json"), owner=u.id)
     s.add(r)
 
     r.id = str(uuid.uuid4())
@@ -73,8 +106,15 @@ def create_source(body: SourceInput, s: DB, u: Me):
 @router.patch("/sources/{key}", response_model=out.SourceRecord)
 def edit_source(key: ID, body: SourceInput, s: DB, u: Me):
     r = get(s, Source, key, u)
+    if body.details:
+        r.details = body.details.model_dump(mode="json")
+    if r.verifier:
+        notify(s, r.owner, "Source verification cleared after edit.")
     r.name, r.description = body.name, body.description
     r.notes, r.verifier, r.verified_at = "", None, None
+    from .services.memory import source_changed
+
+    source_changed(s, r, u)
     log(s, u, "Source updated", "Source", key)
     save(s)
     return fields(r)
@@ -84,6 +124,9 @@ def edit_source(key: ID, body: SourceInput, s: DB, u: Me):
 def verify(key: ID, body: Verify, s: DB, u: Admin):
     r = get(s, Source, key)
     r.notes, r.verifier, r.verified_at = body.notes, u.id, now()
+    from .services.memory import source_changed
+
+    source_changed(s, r, u)
     log(s, u, "Source verified manually", "Source", key)
     notify(s, r.owner, f"{r.name} was manually verified.")
     save(s)
@@ -121,12 +164,25 @@ def metadata(s, owner, body, filename):
 def summary(s, d):
     return dict(
         **fields(d),
+        current=version_data(s, v)
+        if (
+            v := s.query(Version)
+            .filter_by(document=d.id)
+            .order_by(Version.number.desc())
+            .first()
+        )
+        else None,
         uploader=name(s, d.owner),
         source_name=s.get(Source, d.source).name if d.source else "",
     )
 
 
-@router.post("/documents", status_code=201, response_model=out.DocumentSummary)
+@router.post(
+    "/documents",
+    dependencies=limited,
+    status_code=201,
+    response_model=out.DocumentSummary,
+)
 def upload(
     file: UploadFile,
     s: DB,
@@ -136,6 +192,8 @@ def upload(
     tags: Text = Form(""),
     category: Category = Form("Other"),
     source: ID | None = Form(None),
+    confirm: bool = Form(False),
+    notes: Text = Form(""),
 ):
     data, kind, filename = validate(file, config(s))
     body = Metadata(
@@ -145,6 +203,7 @@ def upload(
         category=category,
         source=source or None,
     )
+    s.query(User).filter_by(id=u.id).with_for_update().one()
     d = Document(
         owner=u.id,
         size=len(data),
@@ -154,14 +213,7 @@ def upload(
     )
     s.add(d)
     s.flush()
-    log(s, u, "Document uploaded", "Document", d.id)
-    notify(s, u.id, f"{filename} uploaded for review.")
-    storage.put(d.id, data)
-    try:
-        save(s)
-    except Exception:
-        storage.remove(d.id)
-        raise
+    vs.append(s, d, u.id, data, kind, filename, notes, d.description, confirm=confirm)
     return summary(s, d)
 
 
@@ -175,11 +227,25 @@ def documents(
     category: Category | None = None,
     source: ID | None = None,
     day: date | None = None,
+    processing: str = "",
+    integrity: str = "",
+    multiple: bool | None = None,
+    duplicate: bool | None = None,
     sort: str = "created",
     asc: bool = False,
     p: int = Query(1, ge=1),
 ) -> out.DocumentPage:
     query = own(s.query(Document), Document, u)
+    if processing or integrity or multiple is not None or duplicate is not None:
+        query = query.join(Version).filter(vs.latest())
+        if processing:
+            query = query.filter(Version.processing == processing)
+        if integrity:
+            query = query.filter(Version.integrity == integrity)
+        if multiple is not None:
+            query = query.filter((Version.number > 1) == multiple)
+        if duplicate is not None:
+            query = query.filter(duplicate_filter() == duplicate)
     if q:
         query = query.filter(
             or_(
@@ -225,29 +291,39 @@ def details(key: ID, s: DB, u: Me) -> out.Details:
             .order_by(Review.created.desc())
         ],
         history=[
-            dict(**fields(r), by=name(s, r.actor))
-            for r in s.query(Audit).filter_by(target=key).order_by(Audit.created.desc())
+            dict(**fields(r), by=name(s, r.actor) if r.actor else "Worker")
+            for r in s.query(Audit)
+            .filter_by(target=key)
+            .order_by(Audit.created.desc())
+            .limit(100)
         ],
     )
 
 
 @router.get("/documents/{key}/download")
 def download(key: ID, s: DB, u: Me):
-    d = get(s, Document, key, u)
-    if not storage.path(key).is_file():
+    get(s, Document, key, u)
+    v = vs.current(s, key)
+    path = storage.path(v.storage_key)
+    if not path.is_file():
         raise HTTPException(404, "File unavailable.")
-    log(s, u, "Document downloaded", "Document", key)
+    vs.audit(s, u.id, v, "Document downloaded")
     save(s)
-    return FileResponse(storage.path(key), filename=d.filename, media_type=MIME[d.kind])
+    return FileResponse(path, filename=v.filename, media_type=v.mime)
 
 
 @router.patch("/documents/{key}", response_model=out.DocumentSummary)
 def update(key: ID, body: Metadata, s: DB, u: Me):
-    d = get(s, Document, key, u)
+    d = vs.document(s, u, key)
     for k, v in metadata(s, d.owner, body, d.filename).items():
         setattr(d, k, v)
     d.status = "Pending"
-    log(s, u, "Metadata modified", "Document", key)
+    v = vs.current(s, key)
+    v.review = d.status
+    from .services.memory import review_changed
+
+    review_changed(s, d, v, u)
+    vs.audit(s, u.id, v, "Metadata modified")
     save(s)
     return summary(s, d)
 
@@ -258,21 +334,29 @@ class Decision(Input):
 
 
 @router.post("/documents/{key}/review", response_model=out.DocumentSummary)
-def review(key: ID, body: Decision, s: DB, u: Admin):
-    d = get(s, Document, key)
-    d.status = body.status
-    s.add(Review(document=key, reviewer=u.id, **body.model_dump()))
-    log(s, u, "Review: " + d.status, "Document", key)
-    notify(s, d.owner, f"{d.filename} · Manual review: {d.status}")
+def review(key: ID, body: Decision, s: DB, u: Admin, vid: ID = None):
+    d = vs.document(s, u, key)
+    v = vs.current(s, key, vid)
+    v.review = body.status
+    if v.id == vs.current(s, key).id:
+        d.status = body.status
+    s.add(Review(version=v.id, document=key, reviewer=u.id, **body.model_dump()))
+    from .services.memory import review_changed
+
+    review_changed(s, d, v, u)
+    vs.audit(s, u.id, v, "Review: " + v.review)
+    vs.message(s, v, "Manual review: " + v.review)
     save(s)
     return summary(s, d)
 
 
 @router.delete("/documents/{key}")
 def remove(key: ID, s: DB, u: Me):
-    d = get(s, Document, key, u)
+    d = vs.document(s, u, key)
+    keys = [v.storage_key for v in s.query(Version).filter_by(document=key)]
     s.delete(d)
     log(s, u, "Document deleted", "Document", key)
     save(s)
-    storage.remove(key)
+    for k in keys:
+        storage.remove(k)
     return {"ok": True}

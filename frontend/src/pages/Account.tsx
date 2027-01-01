@@ -102,11 +102,16 @@ export function Account({ password = false }) {
     </>
   );
 }
+import { ProcessingSettings } from "./Processing";
+import { MemorySettings } from "./MemoryPanels";
 export function Preferences() {
   const { u, prefs, config } = useApp();
   return (
     <>
-      <Head title="Settings" />
+      <Head title="Settings">
+        <a href="/ai-preferences">AI preferences & privacy</a>
+        {u.admin && <a href="/language-models">Language Models</a>}
+      </Head>
       <div className="two">
         <form
           className="card stack"
@@ -199,6 +204,12 @@ export function Preferences() {
           </form>
         )}
       </div>
+      {u.admin && (
+        <>
+          <ProcessingSettings />
+          <MemorySettings />
+        </>
+      )}
     </>
   );
 }

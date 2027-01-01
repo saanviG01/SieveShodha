@@ -72,6 +72,6 @@ def prefs(s, u):
     )
 
 
-def notify(s, owner, message):
+def notify(s, owner, message, document=None, job=None):
     if prefs(s, owner)["notifications"]:
-        s.add(Notice(owner=owner, message=message))
+        s.add(Notice(owner=owner, message=message, document=document, job=job))

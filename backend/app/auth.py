@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session as Unit
 from .db import Login, User, db, log, now
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
-DB = Annotated[Unit, Depends(db)]
+DB = Annotated[Unit, Depends(db, scope="function")]
 secret = os.environ["JWT_SECRET"]
 if len(secret) < 32:
     raise RuntimeError("Set a random JWT_SECRET of at least 32 characters")
@@ -160,6 +160,21 @@ def current(request: Request, s: DB):
     if not u.active:
         unauthorized()
     request.state.sid = row.id
+    from urllib.parse import unquote
+    from .common import normalize
+
+    try:
+        pid = request.headers.get("x-purpose")
+        s.info.update(
+            purpose=normalize(pid) if pid else None,
+            sid=row.id,
+            justification=unquote(request.headers.get("x-justification", ""))[:500],
+            graph="/memory-graph" in request.url.path
+            or request.url.path.endswith(("/relationships", "/similar")),
+            export=request.url.path.endswith("/export"),
+        )
+    except ValueError:
+        raise HTTPException(422, "Invalid purpose")
     return u
 
 

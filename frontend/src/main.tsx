@@ -56,10 +56,14 @@ import {
 } from "./shared";
 import { Auth, Brand } from "./pages/Auth";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+import { Queue, Versions } from "./pages/Processing";
+import Compare from "./pages/Compare";
 import { Documents, Upload, Details, Sources } from "./pages/Library";
 import { Account, Preferences, Audit, People } from "./pages/Account";
 import "@fontsource-variable/inter";
 import "./style.css";
+const MemoryPage = lazy(() => import("./pages/Memory"));
+const AI = lazy(() => import("./pages/AI"));
 const groups: any[] = [
   ["Overview", ["Dashboard", LayoutDashboard]],
   [
@@ -67,33 +71,25 @@ const groups: any[] = [
     ["Documents", Files],
     ["Upload Document", CloudUpload],
     ["Knowledge Sources", Database],
+    ["Processing Queue", Activity],
+    ["Document Versions", History],
+    ["Provenance Explorer", Workflow],
+    ["Integrity Monitor", ShieldCheck],
+  ],
+  [
+    "AI Workspace",
+    ["AI Assistant", MessagesSquare],
+    ["Conversations", History],
+    ["Response History", ScrollText],
   ],
   [
     "AI Memory",
-    [
-      "Memory Explorer",
-      Workflow,
-      "Explore memory relationships in a knowledge graph.",
-      "Graph navigation",
-      "Source links",
-      "Dependency mapping",
-    ],
-    [
-      "AI Workspace",
-      MessagesSquare,
-      "Ask questions about approved knowledge.",
-      "Conversational search",
-      "Citations",
-      "Source previews",
-    ],
-    [
-      "Memory Timeline",
-      History,
-      "Follow how stored knowledge changes over time.",
-      "Version history",
-      "Change comparisons",
-      "Update filters",
-    ],
+    ["Memory Library", Database],
+    ["Semantic Search", Search],
+    ["Memory Explorer", Workflow],
+    ["Embedding Jobs", Activity],
+
+    ["Memory Timeline", History],
   ],
   [
     "Security",
@@ -156,11 +152,24 @@ const groups: any[] = [
       "Integrity trends",
       "Recovery summaries",
     ],
+    ["AI Usage", ChartColumn],
+    ["Retrieval Logs", ScrollText],
     ["Audit Logs", ScrollText],
   ],
-  ["Administration", ["User Management", Users], ["Settings", Settings]],
+  [
+    "Administration",
+    ["User Management", Users],
+    ["Language Models", MessagesSquare],
+    ["Embedding Models", Settings],
+    ["Settings", Settings],
+  ],
 ];
-const slug = (s: string) => "/" + s.toLowerCase().replaceAll(" ", "-");
+import { Firewall } from "./pages/Firewall";
+import { Scanner } from "./pages/Scanner";
+const slug = (s: string) =>
+  s === "AI Assistant"
+    ? "/ai-workspace"
+    : "/" + s.toLowerCase().replaceAll(" ", "-");
 const pages = groups.flatMap((g) => g.slice(1));
 function Planned({ item }: any) {
   const [title, Glyph, desc, ...features] = item;
@@ -201,7 +210,7 @@ function App() {
     u = me.data,
     settings = useData("/settings", !!u),
     prefs = settings.data?.personal,
-    notes = useData("/notifications", !!u);
+    notes = useData("/notifications", !!u, 10000);
   const { pathname: path, search } = useLocation(),
     go = useNavigate();
   const [small, setSmall] = useState(false),
@@ -243,15 +252,21 @@ function App() {
     );
   }
   if (!prefs) return <Busy query={settings} />;
-  const current = path.startsWith("/documents/")
-    ? "Document details"
-    : (pages.find((p) => slug(p[0]) === path)?.[0] ??
-      ({
-        "/profile": "User Profile",
-        "/change-password": "Change Password",
-        "/unauthorized": "Unauthorized access",
-      }[path] ||
-        "Page not found"));
+  const current = path.startsWith("/memory-firewall")
+    ? "Memory Firewall"
+    : path.startsWith("/security-scanner")
+      ? "Security Scanner"
+      : path.startsWith("/memories/")
+        ? "Memory details"
+        : path.startsWith("/documents/")
+          ? "Document details"
+          : (pages.find((p) => slug(p[0]) === path)?.[0] ??
+            ({
+              "/profile": "User Profile",
+              "/change-password": "Change Password",
+              "/unauthorized": "Unauthorized access",
+            }[path] ||
+              "Page not found"));
   const toggle = (m) => setMenu(menu === m ? "" : m);
   const logout = async () => {
     try {
@@ -277,7 +292,15 @@ function App() {
               <section key={label}>
                 <h4>{label}</h4>
                 {items
-                  .filter(([n]) => u.admin || n !== "User Management")
+                  .filter(
+                    ([n]) =>
+                      u.admin ||
+                      ![
+                        "User Management",
+                        "Embedding Models",
+                        "Language Models",
+                      ].includes(n),
+                  )
                   .map(([n, Glyph]) => (
                     <NavLink
                       key={n}
@@ -397,6 +420,33 @@ function App() {
                           <div key={n.id} className="line">
                             {!n.read && "• "}
                             {n.message}
+                            <div className="tools">
+                              {n.document && (
+                                <Link to={"/documents/" + n.document}>
+                                  Document
+                                </Link>
+                              )}
+                              {n.job && (
+                                <Link to={"/processing-queue?job=" + n.job}>
+                                  Job
+                                </Link>
+                              )}
+                              {!n.read && (
+                                <button
+                                  onClick={() =>
+                                    run(
+                                      () =>
+                                        api.post(
+                                          "/notifications/" + n.id + "/read",
+                                        ),
+                                      "Marked as read",
+                                    )
+                                  }
+                                >
+                                  Mark read
+                                </button>
+                              )}
+                            </div>
                             <small>{date(n.created, true)}</small>
                           </div>
                         ))
@@ -419,9 +469,75 @@ function App() {
                     element={<Navigate to="/dashboard" replace />}
                   />
                 ))}
+                {[
+                  "memory-library",
+                  "memories/:id",
+                  "memory-explorer",
+                  "semantic-search",
+                  "embedding-jobs",
+                  "memory-timeline",
+                  "embedding-models",
+                  "retrieval-logs",
+                ].map((route) => (
+                  <Route
+                    key={route}
+                    path={"/" + route}
+                    element={
+                      route === "embedding-models" && !u.admin ? (
+                        <Navigate to="/unauthorized" />
+                      ) : (
+                        <MemoryPage key={path + search} />
+                      )
+                    }
+                  />
+                ))}
+                {[
+                  "ai-workspace",
+                  "conversations",
+                  "response-history",
+                  "ai-usage",
+                  "language-models",
+                  "ai-preferences",
+                ].map((route) => (
+                  <Route
+                    key={route}
+                    path={"/" + route}
+                    element={
+                      route === "language-models" && !u.admin ? (
+                        <Navigate to="/unauthorized" />
+                      ) : (
+                        <AI key={path} />
+                      )
+                    }
+                  />
+                ))}
+                <Route
+                  path="/security-scanner/*"
+                  element={<Scanner key={path + search} />}
+                />
+                <Route
+                  path="/memory-firewall/*"
+                  element={<Firewall key={path + search} />}
+                />
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/documents" element={<Documents key={search} />} />
-                <Route path="/documents/:id" element={<Details />} />
+                <Route path="/documents/:id" element={<Details key={path} />} />
+                <Route path="/documents/:id/compare" element={<Compare />} />
+                <Route
+                  path="/processing-queue"
+                  element={<Queue key={search} />}
+                />
+                {[
+                  "Document Versions",
+                  "Provenance Explorer",
+                  "Integrity Monitor",
+                ].map((mode) => (
+                  <Route
+                    key={mode}
+                    path={slug(mode)}
+                    element={<Versions key={mode} mode={mode} />}
+                  />
+                ))}
                 <Route path="/upload-document" element={<Upload />} />
                 <Route path="/knowledge-sources" element={<Sources />} />
                 <Route path="/profile" element={<Account />} />
@@ -442,7 +558,11 @@ function App() {
                 />
                 <Route path="/unauthorized" element={<Missing denied />} />
                 {pages
-                  .filter((p) => p[2])
+                  .filter(
+                    (p) =>
+                      p[2] &&
+                      !["Security Scanner", "Memory Firewall"].includes(p[0]),
+                  )
                   .map((p) => (
                     <Route
                       key={p[0]}
@@ -467,3 +587,4 @@ createRoot(document.getElementById("root")!).render(
     </BrowserRouter>
   </QueryClientProvider>,
 );
+import "./memory.css";

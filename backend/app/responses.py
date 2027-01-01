@@ -15,6 +15,7 @@ class Record(BaseModel):
 
 
 class SourceRecord(Record):
+    details: dict | None
     owner: ID
     name: str
     description: str
@@ -30,6 +31,7 @@ class SourceSummary(SourceRecord):
 
 
 class DocumentSummary(Record):
+    current: dict | None
     owner: ID
     filename: str
     title: str
@@ -50,6 +52,8 @@ class DocumentPage(Page):
 
 
 class Event(Record):
+    version: ID | None
+    job: ID | None
     actor: ID | None
     by: str
     action: str
@@ -65,6 +69,7 @@ class Events(Page):
 
 
 class DecisionRecord(Record):
+    version: ID | None
     document: ID
     reviewer: ID
     by: str
@@ -105,6 +110,80 @@ class Accounts(Page):
 
 
 class Notification(Record):
+    document: ID | None
+    job: ID | None
     owner: ID
     message: str
     read: bool
+
+
+class VersionRecord(Record):
+    document: ID
+    number: int
+    filename: str
+    kind: Kind
+    mime: str
+    size: int
+    sha256: str | None
+    fingerprinted: datetime | None
+    uploader: ID
+    by: str
+    description: str
+    notes: str
+    processing: str
+    review: State
+    scan: str
+    integrity: str
+    blocked: bool
+    restored: ID | None
+    source_name: str
+    algorithm: str
+    words: int | None = None
+    characters: int | None = None
+    chunks: int | None = None
+    pages: int | None = None
+    extraction: ID | None = None
+    processed: datetime | None = None
+
+
+class FullVersion(VersionRecord):
+    provenance: dict
+    check: dict | None
+    info: dict | None = None
+    raw_sha256: str | None = None
+    normalized_sha256: str | None = None
+    job: ID | None = None
+    settings: dict | None = None
+
+
+class ProcessingJob(Record):
+    document: ID
+    version: ID
+    number: int
+    filename: str
+    requester: ID | None
+    by: str
+    kind: str
+    status: str
+    stage: str
+    error: str
+    attempts: int
+    cancel: bool
+    due: datetime
+    heartbeat: datetime | None
+    started: datetime | None
+    finished: datetime | None
+    settings: dict
+
+
+class JobPage(Page):
+    items: list[ProcessingJob]
+
+
+class Reading(BaseModel):
+    page_end: int
+    text: str
+    start: int
+    length: int
+    matches: int
+    hit: int | None

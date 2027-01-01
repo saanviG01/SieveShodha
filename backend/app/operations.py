@@ -77,6 +77,16 @@ def read(u: Me, s: DB):
     return {"ok": True}
 
 
+@router.post("/notifications/{key}/read")
+def read_one(key: ID, u: Me, s: DB):
+    row = s.query(Notice).filter_by(owner=u.id, id=key).first()
+    if not row:
+        raise HTTPException(404, "Notification unavailable.")
+    row.read = True
+    save(s)
+    return {"ok": True}
+
+
 @router.get("/users")
 def users(
     s: DB, u: Admin, q: str = "", role: Literal["admin", "user"] | None = None
@@ -146,7 +156,7 @@ def events(s, u):
 
 
 def event(s, r):
-    return dict(**fields(r), by=name(s, r.actor))
+    return dict(**fields(r), by=name(s, r.actor) if r.actor else "Worker")
 
 
 @router.get("/audit-logs", response_model=out.Events)
@@ -188,7 +198,7 @@ def audit(
     if export:
         buf = io.StringIO()
         w = csv.writer(buf)
-        keys = "id actor action resource target created outcome description".split()
+        keys = "id actor action resource target version job created outcome description".split()
         w.writerow(keys)
         for r in query.yield_per(200):
             w.writerow([getattr(r, k) for k in keys])

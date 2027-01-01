@@ -5,9 +5,9 @@ from pathlib import Path
 
 from defusedxml.ElementTree import fromstring
 from fastapi import HTTPException
-from pypdf import PdfReader
 
 from .db import ROOT
+from .services.extraction import decode
 
 MIME = {
     "pdf": "application/pdf",
@@ -24,11 +24,19 @@ class LocalStorage:
     def path(self, key):
         import uuid
 
-        return self.root / str(uuid.UUID(key))
+        path = self.root / str(uuid.UUID(key))
+        if path.is_symlink():
+            raise OSError("Invalid storage reference")
+        return path
 
     def put(self, key, data):
         with self.path(key).open("xb") as f:
-            f.write(data)
+            try:
+                f.write(data)
+            except OSError:
+                f.close()
+                self.remove(key)
+                raise
 
     def remove(self, key):
         self.path(key).unlink(missing_ok=True)
@@ -61,15 +69,13 @@ def validate(file, config):
         if not data:
             raise ValueError
         if kind == "txt":
-            if data.startswith(b"%PDF-") or any(
-                ord(c) < 32 and c not in "\n\r\t\f" for c in data.decode("utf-8-sig")
+            if (
+                data.startswith((b"%PDF-", b"PK\x03\x04"))
+                or not decode(data)[0].strip()
             ):
                 raise ValueError
         elif kind == "pdf":
             if not data.startswith(b"%PDF-") or b"%%EOF" not in data[-2048:]:
-                raise ValueError
-            reader = PdfReader(io.BytesIO(data), strict=True)
-            if reader.is_encrypted or "/Root" not in reader.trailer:
                 raise ValueError
         else:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -82,16 +88,16 @@ def validate(file, config):
                     )
                 ):
                     raise ValueError
-                types = fromstring(z.read("[Content_Types].xml"))
+                if z.getinfo("[Content_Types].xml").file_size > 1024 * 1024:
+                    raise ValueError
+                types = fromstring(z.read("[Content_Types].xml"), forbid_dtd=True)
                 if not any(
                     el.get("ContentType") == MIME["docx"] + ".main+xml"
                     and el.get("PartName") == "/word/document.xml"
                     for el in types
                 ):
                     raise ValueError
-                if not fromstring(z.read("word/document.xml")).tag.endswith(
-                    "}document"
-                ):
+                if "word/document.xml" not in z.namelist():
                     raise ValueError
     except Exception:
         raise HTTPException(

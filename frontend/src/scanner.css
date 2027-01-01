@@ -1,0 +1,176 @@
+.scanner,
+.scanner .card,
+.scanner .stack,
+.scan-policy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.scanner .tabs a {
+  padding: 10px 14px;
+  color: var(--muted);
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.scanner .tabs a[aria-current] {
+  color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+  background: var(--tint);
+}
+.scan-metrics,
+.scan-charts {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+}
+.scan-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.scan-metrics strong {
+  display: block;
+  font-size: 28px;
+  font-weight: 620;
+  letter-spacing: -0.04em;
+}
+.scan-metrics .card {
+  padding: 16px 20px;
+}
+.scan-policy {
+  padding: 16px;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--bg);
+  border-radius: 6px;
+}
+.scan-table {
+  max-width: 100%;
+  overflow: auto;
+  margin-top: 12px;
+}
+.scan-table table {
+  min-width: 780px;
+  overflow-wrap: normal;
+}
+.scan-table td:first-child {
+  min-width: 145px;
+  max-width: 230px;
+  overflow-wrap: anywhere;
+}
+.scan-bar {
+  display: grid;
+  grid-template-columns: 100px 1fr 30px;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+.scan-bar meter {
+  width: 100%;
+  height: 14px;
+}
+.scan-bar meter::-webkit-meter-optimum-value {
+  background: var(--accent);
+}
+.scan-options {
+  max-height: 195px;
+  overflow: auto;
+  display: grid;
+  gap: 10px;
+}
+.scanner .tools label,
+.scan-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.scanner input[type="number"] {
+  max-width: 165px;
+}
+.scanner .Critical {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.scanner .High {
+  background: #ffedd5;
+  color: #9a3412;
+}
+.scanner .Medium {
+  background: #fef3c7;
+  color: #854d0e;
+}
+.scanner .Low {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.scanner :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .scan-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scanner .tabs {
+    overflow: auto;
+  }
+  .scan-metrics .card {
+    padding: 12px;
+  }
+}
+.scan-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.scan-runs td:last-child {
+  max-width: 320px;
+}
+@media (max-width: 640px) {
+  .scan-table table,
+  .scan-table tbody,
+  .scan-table tr {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .scan-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .scan-table tr {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .scan-table td,
+  .scan-table td:first-child,
+  .scan-runs td:last-child {
+    display: block;
+    padding: 7px 10px 7px 37%;
+    position: relative;
+    max-width: none;
+    min-width: 0;
+    min-height: 34px;
+  }
+  .scan-table td::before {
+    content: attr(data-field);
+    position: absolute;
+    left: 10px;
+    top: 8px;
+    font-size: 11px;
+    font-weight: 550;
+    color: var(--muted);
+  }
+  .scan-table td:first-child {
+    background: var(--bg);
+  }
+  .scan-table td:last-child {
+    border: 0;
+  }
+  .scan-table td:empty {
+    display: none;
+  }
+  .scanner .tools label {
+    flex-wrap: wrap;
+  }
+}

@@ -58,7 +58,7 @@ test("protected workspace and document lifecycle", async ({ page }) => {
   await link("View Documents").click();
   await button("Grid view").click();
   await link("analysis.txt").click();
-  await expect(page.getByText("Not Scanned")).toBeVisible();
+  await expect(page.getByText("Scan status", { exact: true })).toBeVisible();
   const dl = page.waitForEvent("download");
   await button("Download").click();
   expect((await dl).suggestedFilename()).toBe("analysis.txt");
@@ -83,11 +83,6 @@ test("protected workspace and document lifecycle", async ({ page }) => {
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const item of [
-    "Memory Explorer",
-    "AI Workspace",
-    "Memory Timeline",
-    "Security Scanner",
-    "Memory Firewall",
     "Drift Monitor",
     "Investigations",
     "Quarantine",
@@ -167,7 +162,7 @@ with Session() as s:
   await expect(
     page.getByText("Approved", { exact: true }).first(),
   ).toBeVisible();
-  await expect(page.getByText("Not Scanned")).toBeVisible();
+  await expect(page.getByText("Scan status", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText("Reviewed for publication")).toBeVisible();
   await link("User Management").click();

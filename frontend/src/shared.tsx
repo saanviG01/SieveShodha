@@ -47,12 +47,21 @@ api.interceptors.response.use(
   },
 );
 export const error = (e: any) =>
-  e.response?.data?.detail || e.message || "Request failed";
-export function useData(path: string, enabled = true) {
+  e.response?.data?.detail?.message ||
+  e.response?.data?.detail ||
+  e.message ||
+  "Request failed";
+export function useData(
+  path: string,
+  enabled = true,
+  refetchInterval: number | false = false,
+) {
   return useQuery<any>({
     queryKey: [path],
+    gcTime: /^\/(memories|memory-|retrieval-logs|firewall|chat|ai\/)/.test(path)?0:300000,
     queryFn: async () => (await api.get(path)).data,
     enabled,
+    refetchInterval,
   });
 }
 export async function run(

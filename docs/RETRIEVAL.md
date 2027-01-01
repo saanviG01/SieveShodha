@@ -1,0 +1,7 @@
+# Authorized retrieval
+
+Use app.services.retrieval.retrieve for knowledge retrieval. FastAPI validates the JWT, session and active user. Query inference uses a private child process. The session is checked again after inference. Ownership is part of SQL candidate selection before ranking. Administrators have the existing document-wide scope. Source, current extraction, review, owner, private file, integrity and model revision determine allowed candidates. Winners are rechecked before projection. Responses contain source text and scores. They exclude raw vectors, cache paths, storage keys and worker leases.
+
+Retrieval logs store mode, timing, count, applied filter names, ranking parameters and generation references with individual scores. Search queries are POST bodies. Raw text and vectors are excluded from logs. History defaults to the requesting account. Administrators can select a user to inspect their visible retrieval metadata and ranked references. Hide removes a row from personal history and export. The worker purges requests and associated results after 90 days by default. The administrator can set 1–365 days. Audit events have independent retention. CSV export applies the selected mode, document, UTC dates, requester and duration order. Only request owners can hide their records.
+
+Phase 4 should call the same authorization service, preserve the generation IDs used in context and keep source passages separate from instructions. Future firewall decisions belong before ranking and at final projection.

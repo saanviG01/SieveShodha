@@ -1,0 +1,7 @@
+# Local embeddings
+
+The reviewed provider is sentence-transformers/all-MiniLM-L6-v2 at 1110a243fdf4706b3f48f1d95db1a4f5529b4d41. Run python -m app.commands.download_embedding_model from backend using the project interpreter. It fetches JSON configuration, vocabulary and safetensors from this pinned repository only. Store the cache privately under storage/models. Keep this directory separate from uploads and out of sync services. Use the same environment for workers and API. Runtime loading is local only with remote code disabled.
+
+The CPU probe reported BertTokenizerFast, 256 total input tokens and 384 dimensions. The segmenter reserves special tokens using the tokenizer, uses offset mappings and prefers whitespace boundaries. It re-tokenizes each slice before encoding. Phase 2's 500 WordPunct tokens are a different unit. Overlapping source chunks retain overlap. Long unbroken tokens may map to an unknown token. Long queries are rejected. Mean pooling and L2 normalization produce float32 vectors. Validate shape, finiteness and unit norm for every batch.
+
+The worker keeps one model and uses two CPU threads. Query inference uses a separate single-process pool with bounded pending requests. CPU is the tested device. CUDA requires a suitable PyTorch build and hardware. The cache has one allowlisted revision. Model administration displays worker metadata and validates a real query. Another revision needs an explicit schema and provider compatibility review, separate generation set and a tested publication switch. Changing the constant alone is unsafe.
