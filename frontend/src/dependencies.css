@@ -1,0 +1,156 @@
+.dep {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dep .card {
+  min-width: 0;
+}
+.dep nav {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.dep .stack {
+  min-width: 0;
+}
+.dep .tools {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.dep .tools :is(input, select) {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.dep .tools select {
+  max-width: min(300px, 100%);
+}
+.dep .tools label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.dep button:focus-visible,
+.dep a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.dep .dep-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  gap: 12px;
+}
+.dep-metrics button {
+  text-align: left;
+}
+.dep-metrics strong {
+  display: block;
+  font-size: 26px;
+  font-weight: 650;
+}
+.dep-metrics button:hover {
+  border-color: var(--accent);
+}
+.dep .dg-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 14px;
+}
+.dep .dg {
+  padding: 14px;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dg .dg-map {
+  height: 480px;
+  flex: 1 0 440px;
+  background: radial-gradient(var(--border) 0.85px, transparent 1px) 0 0/18px
+    18px;
+  border-radius: 9px;
+}
+.dep .dg-info {
+  max-height: 600px;
+  overflow: auto;
+  align-self: start;
+  text-align: left;
+  gap: 10px;
+}
+.dg-info button {
+  text-align: left;
+}
+.dg-info dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.dg-info dt {
+  color: var(--muted);
+  text-transform: capitalize;
+}
+.dep .dg-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 14px;
+}
+.dg-bars {
+  display: grid;
+  grid-template-columns: minmax(105px, auto) 1fr auto;
+  align-items: center;
+  gap: 9px 14px;
+  font-size: 12px;
+}
+.dg-bars span {
+  text-transform: capitalize;
+}
+.dg-bars i {
+  height: 9px;
+  display: block;
+  background: var(--accent);
+  border-radius: 4px;
+}
+.dep .dg-scroll {
+  overflow: auto;
+  max-height: 500px;
+}
+.dep .dg-scroll td {
+  white-space: normal;
+  min-width: 95px;
+}
+.dep .dg-scroll button {
+  text-align: left;
+}
+.dep .dg-note {
+  border-left: 3px solid var(--accent);
+  background: var(--tint);
+  padding: 12px 16px;
+  border-radius: 6px;
+}
+.dep .tools button:disabled {
+  opacity: 0.45;
+}
+.dep .dg-controls summary {
+  color: var(--accent);
+  font-weight: 600;
+}
+.dep .dg-controls[open] summary {
+  margin-bottom: 14px;
+}
+@media (max-width: 1050px) {
+  .dep .dg-layout {
+    grid-template-columns: 1fr;
+  }
+  .dep .dg-info {
+    max-height: 360px;
+  }
+  .dg .dg-map {
+    flex-basis: 350px;
+    height: 350px;
+  }
+}

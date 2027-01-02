@@ -60,7 +60,7 @@ def exists(url):
                 return b"/src/main.tsx" in res.read()
             if url.endswith("openapi.json"):
                 info = json.load(res)["info"]
-                return info["title"] == "SieveShodha" and info["version"] == "6.0"
+                return info["title"] == "SieveShodha" and info["version"] == "7.0"
             return all(json.load(res).values())
     except Exception:
         return False

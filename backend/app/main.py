@@ -8,7 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from . import auth, firewall, chat, library, memories, operations, processing, scanner
+from .services.dependencies.jobs import loop
+from . import dependencies, auth, firewall, chat, library, memories, operations, processing, scanner
 
 
 def client_header(
@@ -19,17 +20,19 @@ def client_header(
 
 @asynccontextmanager
 async def lifespan(app):
+    checks = asyncio.create_task(loop())
     job = asyncio.create_task(chat.retention())
     try:
         yield
     finally:
+        checks.cancel()
         job.cancel()
 
 
 app = FastAPI(
     lifespan=lifespan,
     title="SieveShodha",
-    version="6.0",
+    version="7.0",
     dependencies=[Depends(client_header)],
 )
 origin = os.getenv("ORIGIN", "http://localhost:5173")
@@ -84,6 +87,7 @@ async def unexpected(request, exc):
 
 
 for module in [
+    dependencies,
     firewall,
     scanner,
     chat,

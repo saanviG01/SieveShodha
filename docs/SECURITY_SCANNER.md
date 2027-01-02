@@ -21,3 +21,7 @@ Preview impact in Settings. Save changed requirements in Monitor, backfill and r
 ## Phase 6
 
 The [Memory Firewall](MEMORY_FIREWALL.md) reads the scanner eligibility service and unresolved severity counts. Mandatory scanner restrictions continue to hold in firewall Monitor. Optional firewall rules can additionally require completed fresh checks or a specific severity threshold. The scanner configuration is not changed by migration.
+
+## Dependency inspection
+
+Open View finding dependencies for the version and scan. Enable related knowledge for recorded offset overlaps or scanner peer candidates. Analyze version usage opens the wider version scope. [Graph access](DEPENDENCY_AUTHORIZATION.md) still requires firewall permission. A finding does not automatically implicate all associated segments.

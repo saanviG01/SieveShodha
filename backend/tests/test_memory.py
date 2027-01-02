@@ -200,8 +200,29 @@ def test_memory():
     assert other.post(action + "Confirmed").status_code == 404
     assert user.post(action + "Confirmed").is_success
     assert left in [x["id"] for x in graph(right, "Confirmed relationship")]
+
+    def reviewed(include=False):
+        result = user.post(
+            "dependencies/graph",
+            json=dict(
+                root=dict(type="memory", id=right),
+                related=True,
+                dismissed=include,
+                depth=1,
+            ),
+        )
+        assert result.is_success, result.text
+        assert result.json()["impact"]["counts"]["memory"] == 1
+        return [
+            e["relation"]
+            for e in result.json()["edges"]
+            if not e["directed"] and "memory:" + left in (e["source"], e["target"])
+        ]
+
+    assert reviewed() == ["CONFIRMED"]
     assert user.post(action + "Dismissed").is_success
     assert left not in [x["id"] for x in graph(right)]
+    assert reviewed() == [] and reviewed(True) == ["DISMISSED"]
     assert left in [x["id"] for x in graph(right, "Dismissed relationship")]
     assert user.delete(path).is_success
     assert user.get("memories/" + first["id"]).status_code == 404

@@ -118,6 +118,7 @@ export default function Dashboard() {
           </div>
           <ProcessingDashboard days={days} />
           <MemoryStats />
+          <Link to="/memory-dependencies">Explore memory dependencies →</Link>
           <AiStats days={days} />
           <MemoryTrends days={days} />
           <div className="graphs">

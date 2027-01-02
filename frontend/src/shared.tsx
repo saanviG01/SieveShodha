@@ -58,7 +58,7 @@ export function useData(
 ) {
   return useQuery<any>({
     queryKey: [path],
-    gcTime: /^\/(memories|memory-|retrieval-logs|firewall|chat|ai\/)/.test(path)?0:300000,
+    gcTime: /^\/(dependencies|memories|memory-|retrieval-logs|firewall|chat|ai\/)/.test(path)?0:300000,
     queryFn: async () => (await api.get(path)).data,
     enabled,
     refetchInterval,

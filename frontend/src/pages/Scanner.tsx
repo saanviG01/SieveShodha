@@ -670,6 +670,8 @@ function Finding({ id }) {
         </div>
         <b>{x.rule.recommendation}</b>
         <div className="tools">
+          <Link to={"/memory-dependencies/lineage?related=1&root=finding:"+x.id}>View finding dependencies</Link>
+          <Link to={"/memory-dependencies/impact?root=version:"+x.version}>Analyze version usage</Link>
           <Link to={base + "scans/" + x.scan}>Scan and score breakdown</Link>
           {x.memory && <Link to={"/memories/" + x.memory}>View memory</Link>}
         </div>

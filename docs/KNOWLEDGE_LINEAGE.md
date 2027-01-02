@@ -1,0 +1,7 @@
+# Tracing knowledge
+
+Open a response inspector and choose View evidence lineage. The reverse graph reads the response's original manifest generation. Its memory points to an exact chunk and extraction, then the document version. Inspect SNAPSHOT_SOURCE for the recorded knowledge source. SOURCE_OF is the current binding and can differ. Restorations point from the historical origin to a new version. Consecutive versions share a document, which does not prove that text was copied.
+
+The retrieval result's generation and rank identify what came back. A response link is independent evidence for the attempt. Selected means considered, including over-budget passages. A context reference records a slot. Provided requires the stored confirmation flag. A reference without confirmation has unknown delivery. The quote validator's published marker, answer and cited flag are required for a citation. Metadata includes exclusion reasons. The edge date is the supporting row's creation time. The timeline can also show the recorded final response event.
+
+Older generations can remain inspectable even if superseded. When the original generation no longer resolves under Phase 4, the response is withheld. No newer embedding replaces it. Removed sources can leave unresolved links in the operator report. No hidden identity, quote or synthetic node is supplied. See [relationship definitions](MEMORY_DEPENDENCIES.md).

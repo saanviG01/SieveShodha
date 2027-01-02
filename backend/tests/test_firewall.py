@@ -176,15 +176,24 @@ def test_workflow():
             assert search(kind) == 1
         assert ok(other.get("memories"))["total"] == 0
         assert ok(user.get("memory-graph"))["nodes"]
+        graph_body = dict(root=dict(type="version", id=vid), depth=5)
+        assert (
+            ok(user.post("dependencies/graph", json=graph_body))["impact"]["counts"][
+                "memory"
+            ]
+            == 1
+        )
         deny = rule("DENY")
         publish(deny)
         assert search() == 0
         assert not ok(user.get("memory-graph"))["nodes"]
+        assert user.post("dependencies/export", json=graph_body).status_code == 404
         change("policies/" + deny["id"] + "/disable")
         assert search() == 1
         ok(admin.post(root + "grants/" + grant["id"] + "/revoke", json=reason))
         assert search() == 0
         change("assignments/" + a["id"] + "/revoke")
+        assert user.post("dependencies/graph", json=graph_body).status_code == 403
         assert not ok(user.get(root + "purposes/available"))
         assert ok(user.get("memories"))["total"] == 0
         assert ok(user.get(root + "decisions"))["total"] > 0

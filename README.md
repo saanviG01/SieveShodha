@@ -2,7 +2,7 @@
 
 [Phase 6 Memory Firewall](docs/PHASE_6.md) adds local purpose controls, classification, policy simulation, decisions, grants and emergency restrictions. Review the upgrade guide before starting an existing installation. The default is Monitor. Open [Memory Firewall](http://localhost:5173/memory-firewall) after sign-in.
 
-AI Memory Security and Recovery Platform · Phase 6
+AI Memory Security and Recovery Platform · [Phase 7 local evaluation](docs/PHASE_7.md)
 
 Manage private documents, track source provenance and review activity. The dashboard reads PostgreSQL. Local MiniLM embeddings support semantic and hybrid retrieval from approved passages. AI Assistant uses locally verified quotations. [Security Scanner](docs/PHASE_5.md) runs offline in Monitor by default. Review decisions and source verification are manual.
 
@@ -126,3 +126,7 @@ If startup reports migration drift, inspect `python -m alembic current` in the c
 This is a development foundation. Serve the built frontend and proxy /api on one HTTPS origin in production. Configure ORIGIN and API_ORIGIN, set SECURE_COOKIES=true, protect Swagger, keep secrets outside source control and use a least-privileged database role. The development limiter is per process. Add shared throttling, external request size limits, monitoring, protected backups and parser isolation before accepting public traffic. Uploads receive format checks before asynchronous extraction and inspection. Treat downloaded content as untrusted.
 
 [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [API](docs/API.md) · [Roadmap](docs/ROADMAP.md)
+
+## Phase 7 · Local dependency analysis
+
+Open [Memory Dependencies](http://localhost:5173/memory-dependencies) after sign-in. See the [migration, rollout limits and delivery inventory](docs/PHASE_7.md), [graph controls](docs/DEPENDENCY_GRAPH.md) and [measurements](docs/DEPENDENCY_EVALUATION.md). The existing Phase 6 restrictions remain in effect. No new packages are needed.

@@ -19,3 +19,7 @@ Monitor is the migration default. A hypothetical denial may appear alongside an 
 Decision records group identical candidates by version and memory type within each operation. The correlation UUID links checks in the same session of database work. Administrative changes use the existing audit pipeline. Runtime decisions include policy-version matches and a safe control trace. They exclude prompts, answers, document text, tokens and full justification text. Database errors abort mandatory writes. The existing minute cleanup removes decisions beyond configured retention, marks expired requests and warns about short remaining grant lifetimes. Expiration itself uses server time on each authorization.
 
 An already delivered answer, local copy or export cannot be recalled. A running inference may consume already authorized input before a later revocation is observed. The API withholds the subsequent answer when access changes. Use the [testing guide](FIREWALL_TESTING.md) before enabling Enforce.
+
+## Dependency inspection
+
+[Dependency authorization](DEPENDENCY_AUTHORIZATION.md) reuses the batch evaluator, scanner gates and original chat checks. The classifications view links to version impact. The proposed rule preview is limited to administrators, a saved revision and the viewer's current eligible graph scope. See [simulation limits](IMPACT_ANALYSIS.md).

@@ -72,6 +72,9 @@ function Tile({ m, detail = false }) {
       {m.scores && <Scores scores={m.scores} />}
       <div className="whitespace-pre-wrap">{m.body}</div>
       <div className="tools">
+        <Link to={"/memory-dependencies/lineage?root=memory:"+m.id}>View origin</Link>
+        <Link to={"/memory-dependencies/graph?root=memory:"+m.id}>View dependencies</Link>
+        <Link to={"/memory-dependencies/impact?root=memory:"+m.id}>Analyze impact</Link>
         <Link to={"/response-history?memory=" + m.id}>Response history</Link>
         <Link className="row" to={url(m)}>
           <FileText />

@@ -271,6 +271,7 @@ export default function MemoryGraph({ focus }) {
           <Link to={selected.link}>{selected.label}</Link>
           {selected.kind === "Memory" && (
             <>
+              <Link to={"/memory-dependencies/graph?root=memory:"+selected.id+"&related=1"}>Explore dependencies</Link>
               <Link to={"/memory-explorer?key=" + selected.id}>
                 Center here
               </Link>

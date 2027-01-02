@@ -62,6 +62,7 @@ import { Documents, Upload, Details, Sources } from "./pages/Library";
 import { Account, Preferences, Audit, People } from "./pages/Account";
 import "@fontsource-variable/inter";
 import "./style.css";
+const Dependencies = lazy(() => import("./pages/Dependencies"));
 const MemoryPage = lazy(() => import("./pages/Memory"));
 const AI = lazy(() => import("./pages/AI"));
 const groups: any[] = [
@@ -90,6 +91,7 @@ const groups: any[] = [
     ["Embedding Jobs", Activity],
 
     ["Memory Timeline", History],
+    ["Memory Dependencies", Workflow],
   ],
   [
     "Security",
@@ -252,7 +254,7 @@ function App() {
     );
   }
   if (!prefs) return <Busy query={settings} />;
-  const current = path.startsWith("/memory-firewall")
+  const current = path.startsWith("/memory-dependencies") ? "Memory Dependencies" : path.startsWith("/memory-firewall")
     ? "Memory Firewall"
     : path.startsWith("/security-scanner")
       ? "Security Scanner"
@@ -519,6 +521,7 @@ function App() {
                   path="/memory-firewall/*"
                   element={<Firewall key={path + search} />}
                 />
+                <Route path="/memory-dependencies/*" element={<Suspense fallback={<p>Loading dependencies…</p>}><Dependencies key={path+search}/></Suspense>} />
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/documents" element={<Documents key={search} />} />
                 <Route path="/documents/:id" element={<Details key={path} />} />

@@ -25,3 +25,7 @@ Expand regression coverage for source revocation and ambiguous queries. Evaluate
 ## Later phases
 
 The [Phase 6 firewall](PHASE_6.md) is available for local Monitor evaluation. Enforce and Phase 7 require the rollout checks in that guide. Drift Monitor, Investigations, Quarantine, Recovery Center and Security Reports remain planned. Similarity and manual approval do not establish document safety.
+
+## Phase 7 status
+
+[Dependency analysis](PHASE_7.md) is available for local evaluation within existing access. The Phase 6 rollout, remaining coverage gaps and broader scale verification are still prerequisites for general rollout. Drift monitoring remains outside this phase.

@@ -118,3 +118,17 @@ PY
 ```
 
 Classification counts above include history. To roll back behavior, disable a policy or republish a saved definition as a new version. Schema downgrades lose Phase 6 records and can be refused when historical resources no longer have live versions. Do not downgrade a populated installation in place. Stop writers, retain a protected backup and matching file snapshot and test restoration into a separate database with the matching schema and Windows account. The application backup is an account-bound table-data archive, not a complete cluster or private-file backup.
+
+## Phase 7 · 7dac0226f102
+
+The migration follows 6dac0226f101. dependency_analysis_jobs references the requesting user and optional purpose. It stores the original session UUID without a cascading reference so expired sessions cannot restart work. JSONB stores validated query inputs. A token and expiry protect lease ownership. Indexes cover status and expiry, owner and creation, individual foreign keys and creation time. ix_dep_generation indexes the generation string inside response_memory_links.manifest. No edge copies, transcripts or vectors are stored in this table.
+
+Run the [operator inspection](DEPENDENCY_RECONCILIATION.md) or inspect only aggregate state in an authorized SQL session.
+
+```sql
+SELECT version_num FROM alembic_version;
+SELECT status, count(*) FROM dependency_analysis_jobs GROUP BY status;
+SELECT indexname FROM pg_indexes WHERE indexname LIKE 'ix_dep%';
+```
+
+A downgrade removes the jobs and reverse attribution index. Never downgrade populated development data in place. Preserve the Windows account-bound backup and private file snapshots separately. Follow the earlier restore procedure in a separate database at the matching revision.

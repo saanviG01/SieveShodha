@@ -739,6 +739,9 @@ export function Details() {
           {current ? "Current" : "Historical"} · v{v.number}
         </Badge>
         <span>{v.filename}</span>
+        <Link to={"/memory-dependencies/graph?root=document:"+d.id}>View dependencies</Link>
+        <Link to={"/memory-dependencies/lineage?root=version:"+v.id}>Trace version lineage</Link>
+        <Link to={"/memory-dependencies/impact?root=version:"+v.id}>Analyze impact</Link>
       </div>
       <div className="tabs">
         {[...tabs, "Security", "Firewall"].map((t) => (

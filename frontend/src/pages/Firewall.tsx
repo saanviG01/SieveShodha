@@ -60,7 +60,7 @@ api.interceptors.request.use((c) => {
     choice = { purpose: null, justification: "" };
   if (
     choice.purpose &&
-    /^\/(memories|memory-|documents|search|retrieval-logs|chat\/options|firewall\/resources|dashboard\/memory)/.test(
+    /^\/(dependencies|memories|memory-|documents|search|retrieval-logs|chat\/options|firewall\/resources|dashboard\/memory)/.test(
       c.url || "",
     )
   ) {
@@ -85,7 +85,7 @@ export function PurposePicker({ chat = null as any, onChange = () => {} }) {
       onChange();
       client.resetQueries({
         predicate: (q) =>
-          /^\/(memories|memory-|retrieval-logs|search|chat\/|ai\/responses|firewall\/resources|dashboard\/memory)/.test(
+          /^\/(dependencies|memories|memory-|retrieval-logs|search|chat\/|ai\/responses|firewall\/resources|dashboard\/memory)/.test(
             String(q.queryKey[0]),
           ),
       });
@@ -104,7 +104,7 @@ export function PurposePicker({ chat = null as any, onChange = () => {} }) {
     onChange();
     client.resetQueries({
       predicate: (q) =>
-        /^\/(memories|memory-|retrieval-logs|search|chat\/options|documents|firewall\/resources|dashboard\/memory)/.test(
+        /^\/(dependencies|memories|memory-|retrieval-logs|search|chat\/options|documents|firewall\/resources|dashboard\/memory)/.test(
           String(q.queryKey[0]),
         ),
     });
@@ -1164,6 +1164,7 @@ function Management({ tab, o, c, docs, purposes, policies, requests }) {
               d.scan,
               <div className="tools">
                 {view(d)}
+                <Link to={"/memory-dependencies/impact?root=version:"+d.version}>Analyze impact</Link>
                 <Link to={base + "requests?version=" + d.version}>
                   Request access
                 </Link>

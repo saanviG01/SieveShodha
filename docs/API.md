@@ -140,3 +140,20 @@ All routes below use /api/v1/firewall. Use the existing session cookie. Send X-S
 |GET and POST /emergency, POST /emergency/{id}/release|Administrator inspection, activation and release|
 
 Version restore saves a copy using POST /policies. Settings impact uses GET /readiness. The AI conversation creation body accepts purpose and justification. Later messages use the server-side binding. Interactive memory clients send X-Purpose and an optional URL-encoded X-Justification. Neither header can assert role, ownership, classification, scan status or a grant.
+
+## Phase 7
+
+Authenticated routes under /api/v1/dependencies use the same cookies, X-Sieve, X-Purpose and X-Justification as the memory views. Consult [OpenAPI](http://127.0.0.1:8000/docs) for the typed graph schema.
+
+| Method | Path within group | Result |
+|---|---|---|
+| GET | /overview, /health | Mode, revision, type and relationship lists and requester queue size |
+| POST | /search | Type, text and page to ten visible records within the bounded search window |
+| GET | /nodes/{kind}/{key} | Reauthorized single projection |
+| POST | /graph, /impact, /paths, /simulate, /consistency/check | Same bounded engine. Set direction, depth, destination and scenario in the body. The response includes timeline, impact, paths, issues and coverage. |
+| POST | /export?format=json or /export?format=csv | Fresh authorization and attachment |
+| GET, POST | /jobs | Own paged status list or enqueue a bounded check |
+| GET | /jobs/{key} | Fresh analysis for a finished job |
+| POST | /jobs/{key}/cancel, /jobs/{key}/retry | Requester-only state transition |
+
+For a lineage query supply root with type response and id from the authorized inspector, direction reverse and depth 8. A destination has the same shape as root. An unavailable root returns a neutral refusal. No path is represented by an empty paths array. Recheck coverage before interpreting counts.

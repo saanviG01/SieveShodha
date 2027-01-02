@@ -311,6 +311,7 @@ function Evidence({ r, x }) {
         >
           Extracted content
         </Link>
+        <Link to={"/memory-dependencies/lineage?root=memory:"+x.id}>Trace memory origin</Link>
         <Link to={"/memories/" + x.id}>Memory details</Link>
         <Link to={"/memory-explorer?key=" + x.id}>Memory Explorer</Link>
         <button
@@ -341,6 +342,8 @@ function Inspector({ id, refId, close }) {
   return (
     <Modal title="Response Inspector" close={close}>
       <div className="aiInspector stack">
+        <Link to={"/memory-dependencies/lineage?root=response:"+id}>View evidence lineage</Link>
+        {cited.map(x=><Link key={x.ref} to={"/memory-dependencies/path-finder?root=response:"+id+"&reverse=1&citation=1&to=version:"+x.version}>View citation path · {x.ref}</Link>)}
         {r?.firewall && (
           <section>
             <h3>Memory Firewall</h3>

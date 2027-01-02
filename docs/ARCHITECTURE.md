@@ -21,3 +21,7 @@ The Phase 2 publication transaction inserts a job. The separate scanner supervis
 ## Phase 6
 
 The in-process batch evaluator reads shared PostgreSQL settings, policy versions, source eligibility and assignment data. It intersects authorized version and memory type before ranking and rechecks at publication. See [Memory Firewall](MEMORY_FIREWALL.md).
+
+## Phase 7
+
+The [dependency engine](PHASE_7.md) queries narrow PostgreSQL frontiers, authorizes the endpoints and performs bounded breadth-first traversal. Directed cycle checks use indegrees. The application lifespan runs the leased consistency queue in a worker thread. Cytoscape and the accessible tables consume the same authorized projection. Traversal does not need Ollama.
