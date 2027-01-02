@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "SieveShodha: Start localhost",
+      "type": "process",
+      "command": "${workspaceFolder}/backend/.runtime/Scripts/python.exe",
+      "args": ["-m", "app.commands.dev", "start"],
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "SieveShodha: Check services",
+      "type": "process",
+      "command": "${workspaceFolder}/backend/.runtime/Scripts/python.exe",
+      "args": ["-m", "app.commands.dev", "check"],
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "SieveShodha: Stop localhost",
+      "type": "process",
+      "command": "${workspaceFolder}/backend/.runtime/Scripts/python.exe",
+      "args": ["-m", "app.commands.dev", "stop"],
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    }
+  ]
+}

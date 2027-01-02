@@ -14,7 +14,7 @@ def drain():
 
     if not engine.url.database.endswith("_test"):
         raise RuntimeError("Dedicated test database required")
-    for _ in range(150):
+    for attempt in range(150):
         with Session() as s:
             busy = (
                 s.query(Job)
@@ -22,15 +22,20 @@ def drain():
                     Job.status.in_(["Queued", "Processing"]),
                     Job.stage != "Awaiting start",
                 )
-                .first()
+                .count()
             )
-            if (
-                not busy
-                and not s.query(Scan)
+            scans = (
+                s.query(Scan)
                 .filter(Scan.status.in_(["Queued", "Running"]))
-                .first()
-            ):
+                .count()
+            )
+            if not busy and not scans:
                 return
+            if attempt % 15 == 0:
+                print(
+                    f"Waiting for isolated jobs ({busy} processing, {scans} scans)",
+                    flush=True,
+                )
         time.sleep(2)
     raise RuntimeError("Isolated workers did not drain in five minutes")
 

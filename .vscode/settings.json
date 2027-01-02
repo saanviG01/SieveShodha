@@ -1,0 +1,10 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/backend/.runtime/Scripts/python.exe",
+  "python.analysis.extraPaths": ["./backend", "./backend/tests"],
+  "python.analysis.exclude": ["**/node_modules", "**/__pycache__", ".local", "backend/.venv", "backend/.runtime"],
+  "files.watcherExclude": {
+    "**/.local/**": true,
+    "**/backend/.runtime/**": true,
+    "**/storage/models/**": true
+  }
+}

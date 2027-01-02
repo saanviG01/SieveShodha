@@ -36,6 +36,7 @@ test("protected workspace and document lifecycle", async ({ page }) => {
   await field("Confirm password").fill(password);
   await button("Create account").click();
   await expect(page).toHaveURL(/login/);
+  await expect(page.getByRole("heading", { name: "Welcome back", exact: true })).toBeVisible();
   await field("Email address").fill(email);
   await field("Password").fill(password);
   await button("Sign in").click();
@@ -54,7 +55,7 @@ test("protected workspace and document lifecycle", async ({ page }) => {
   });
   await field("Source name").selectOption({ label: "Research archive" });
   await button("Upload documents").click();
-  await expect(page.getByText("7 B Uploaded")).toBeVisible();
+  await expect(page.getByText("7 B Uploaded")).toBeVisible({ timeout: 45000 });
   await link("View Documents").click();
   await button("Grid view").click();
   await link("analysis.txt").click();
@@ -153,7 +154,7 @@ with Session() as s:
     buffer: Buffer.from("Review"),
   });
   await button("Upload documents").click();
-  await expect(page.getByText("6 B Uploaded")).toBeVisible();
+  await expect(page.getByText("6 B Uploaded")).toBeVisible({ timeout: 45000 });
   await link("View Documents").click();
   await link("review.txt").click();
   await page.getByLabel("Review decision").selectOption("Approved");

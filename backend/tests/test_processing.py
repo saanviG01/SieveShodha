@@ -1,4 +1,5 @@
-from test_api import account, upload, migrate
+from test_api import account, upload
+from test_api import migrate as migrate  # Register the autouse fixture for standalone runs.
 import io, uuid, hashlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta

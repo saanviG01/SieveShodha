@@ -32,6 +32,7 @@ test("processing, provenance, comparison and restoration", async ({ page }) => {
   await page.getByLabel("Confirm password").fill(password);
   await button("Create account").click();
   await expect(page).toHaveURL(/login/);
+  await expect(page.getByRole("heading", { name: "Welcome back", exact: true })).toBeVisible();
   await page.getByLabel("Email address").fill(addr);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await button("Sign in").click();

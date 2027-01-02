@@ -16,6 +16,7 @@ test("Scanner automatic and manual inspection, privacy and review", async ({
   await page.getByLabel("Confirm password").fill(pass);
   await btn("Create account").click();
   await expect(page).toHaveURL(/login/);
+  await expect(page.getByRole("heading", { name: "Welcome back", exact: true })).toBeVisible();
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(pass);
   await btn("Sign in").click();

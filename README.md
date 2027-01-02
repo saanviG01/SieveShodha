@@ -6,6 +6,12 @@ AI Memory Security and Recovery Platform · Phase 6
 
 Manage private documents, track source provenance and review activity. The dashboard reads PostgreSQL. Local MiniLM embeddings support semantic and hybrid retrieval from approved passages. AI Assistant uses locally verified quotations. [Security Scanner](docs/PHASE_5.md) runs offline in Monitor by default. Review decisions and source verification are manual.
 
+## Run from VS Code on Windows
+
+Open the SieveShodha folder in VS Code. On a configured installation, choose **Terminal → Run Task → SieveShodha: Start localhost**. Open [the app](http://localhost:5173). Use **SieveShodha: Check services** to verify the local stack and **SieveShodha: Stop localhost** to stop managed processes. These tasks run the same launcher as the Git Bash scripts.
+
+If VS Code previously selected a different interpreter, use **Python: Select Interpreter** and choose `backend/.runtime/Scripts/python.exe`.
+
 ## Local security scanner
 
 For an existing installation, follow [Phase 5 upgrade and startup](docs/PHASE_5.md). Open [Security Scanner](http://localhost:5173/security-scanner). See [workflow](docs/SECURITY_SCANNER.md), [rules](docs/SECURITY_RULES.md), [review](docs/SECURITY_REVIEW.md) and [tests](docs/SCANNER_TESTING.md). The managed launcher now starts the scanner. Manual setups also need a separate backend terminal running `.runtime/Scripts/python.exe -m app.scanner_worker`. The scanner inspects indicators in supported documents. It cannot establish that a file is safe to open.
